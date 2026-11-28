@@ -30,7 +30,9 @@ public final class SecurityConstants {
             "/swagger-ui/**",
             "/swagger-ui.html",
             "/actuator/health",
-            "/ws/**"
+            "/ws/**",
+            // 行为埋点上报：允许未登录的游客行为采集（未登录时 userId 由请求体传入）
+            "/api/behaviors/report"
     };
 
     private SecurityConstants() {
