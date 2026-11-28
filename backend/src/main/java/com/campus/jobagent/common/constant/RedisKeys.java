@@ -44,6 +44,9 @@ public final class RedisKeys {
     /** 用户兴趣特征（ZSet）：job-agent:feature:user:keyword:<userId> */
     public static final String FEATURE_USER_KEYWORD_PREFIX = PREFIX + "feature:user:keyword:";
 
+    /** 用户近期行为滑动窗口（ZSet）：job-agent:feature:user:window:<userId>，score=事件时间戳(秒)，member=事件摘要JSON */
+    public static final String FEATURE_USER_WINDOW_PREFIX = PREFIX + "feature:user:window:";
+
     private RedisKeys() {
     }
 
@@ -69,5 +72,17 @@ public final class RedisKeys {
 
     public static String session(String token) {
         return SESSION_PREFIX + token;
+    }
+
+    public static String featureUserCategory(Long userId) {
+        return FEATURE_USER_CATEGORY_PREFIX + userId;
+    }
+
+    public static String featureUserKeyword(Long userId) {
+        return FEATURE_USER_KEYWORD_PREFIX + userId;
+    }
+
+    public static String featureUserWindow(Long userId) {
+        return FEATURE_USER_WINDOW_PREFIX + userId;
     }
 }

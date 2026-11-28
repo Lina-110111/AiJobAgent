@@ -21,7 +21,12 @@ import type {
   OfflineMessageItem,
   PageData,
   RolePerm,
-  UserInfo
+  UserInfo,
+  OperationLog,
+  LoginLog,
+  ScheduleLog,
+  PageResult,
+  FeatureProfile
 } from '@/types/api'
 
 /** 认证与用户档案 */
@@ -138,4 +143,23 @@ export const chatApi = {
    */
   sendBatch: (items: OfflineMessageItem[]) =>
     http.post<OfflineBatchResult>('/chat/messages/batch', { messages: items }, undefined, { silent: true })
+}
+
+/** 日志审计（系统操作日志 / 登录日志） */
+export const logApi = {
+  operations: (params: Record<string, unknown> = {}) =>
+    http.get<PageResult<OperationLog>>('/logs/operations', params),
+  login: (params: Record<string, unknown> = {}) =>
+    http.get<PageResult<LoginLog>>('/logs/login', params)
+}
+
+/** 定时任务执行记录（复用已有 /api/scheduler/logs） */
+export const schedulerApi = {
+  logs: (page = 1, size = 10) =>
+    http.get<PageResult<ScheduleLog>>('/scheduler/logs', { page, size })
+}
+
+/** 实时推荐 - 用户兴趣特征画像 */
+export const recommendApi = {
+  myFeatures: (topN = 10) => http.get<FeatureProfile>('/recommend/features/me', { topN })
 }
