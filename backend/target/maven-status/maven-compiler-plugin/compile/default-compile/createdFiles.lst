@@ -1,12 +1,14 @@
 com\campus\jobagent\modules\chat\mq\ChatMessageProducer.class
 com\campus\jobagent\modules\job\dto\JobMatchVO.class
 com\campus\jobagent\modules\job\event\JobApplyEvent.class
+com\campus\jobagent\modules\scheduler\mapper\SysScheduleLogMapper.class
 com\campus\jobagent\modules\chat\controller\ChatController.class
 com\campus\jobagent\agent\AgentOrchestrator.class
 com\campus\jobagent\modules\job\dto\ApplicationStatusRequest.class
 com\campus\jobagent\modules\internship\service\InternshipLogService.class
 com\campus\jobagent\agent\AgentOrchestrator$AgentResult.class
 com\campus\jobagent\modules\chat\ws\StompPrincipal.class
+com\campus\jobagent\modules\scheduler\service\ScheduleLogService.class
 com\campus\jobagent\common\constant\RedisKeys.class
 com\campus\jobagent\modules\auth\controller\EmailLoginController$SendEmailCodeRequest.class
 com\campus\jobagent\modules\auth\dto\AuthDtos$LoginRequest.class
@@ -28,6 +30,7 @@ com\campus\jobagent\modules\chat\dto\ChatDtos.class
 com\campus\jobagent\modules\resume\service\ResumeService.class
 com\campus\jobagent\security\JwtTokenProvider.class
 com\campus\jobagent\modules\chat\mapper\ChatMessageMapper.class
+com\campus\jobagent\modules\scheduler\entity\SysScheduleLog.class
 com\campus\jobagent\modules\chat\entity\ChatMessage.class
 com\campus\jobagent\modules\user\entity\SysUser.class
 com\campus\jobagent\modules\chat\entity\ChatConversationMember.class
@@ -36,6 +39,7 @@ com\campus\jobagent\config\MybatisPlusConfig.class
 com\campus\jobagent\modules\interview\mapper\InterviewSessionMapper.class
 com\campus\jobagent\modules\job\service\JobService.class
 com\campus\jobagent\modules\user\mapper\SysUserMapper.class
+com\campus\jobagent\modules\scheduler\controller\ScheduleLogController.class
 com\campus\jobagent\modules\job\mq\JobApplyProducer.class
 com\campus\jobagent\modules\auth\service\CaptchaService$1.class
 com\campus\jobagent\JobAgentApplication.class
@@ -109,6 +113,7 @@ com\campus\jobagent\config\ChatRedisPubSubConfig.class
 com\campus\jobagent\modules\resume\controller\ResumeController.class
 com\campus\jobagent\modules\dashboard\service\DashboardService.class
 com\campus\jobagent\modules\ratelimit\annotation\RateLimit$Dimension.class
+com\campus\jobagent\modules\scheduler\task\DashboardAggregateTask.class
 com\campus\jobagent\config\AiProperties.class
 com\campus\jobagent\modules\auth\controller\PasswordResetController$Account.class
 com\campus\jobagent\modules\auth\controller\SmsLoginController.class
@@ -126,6 +131,7 @@ com\campus\jobagent\modules\chat\mq\ChatMessageProducer$SendReceipt.class
 com\campus\jobagent\modules\chat\mq\ChatFanoutPublisher.class
 com\campus\jobagent\modules\chat\entity\ChatConversation.class
 com\campus\jobagent\modules\chat\service\ChatAiService.class
+com\campus\jobagent\config\BehaviorKafkaConfig.class
 com\campus\jobagent\modules\chat\entity\ChatReadState.class
 com\campus\jobagent\common\util\JsonUtils.class
 com\campus\jobagent\config\SecurityConfig.class

@@ -49,6 +49,11 @@ spring:
   jackson:
     time-zone: Asia/Shanghai
     default-property-inclusion: non_null
+  task:
+    scheduling:
+      pool:
+        size: 4
+      thread-name-prefix: job-schedule-
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
@@ -112,6 +117,12 @@ app:
     chat-topic-partitions: ${KAFKA_CHAT_PARTITIONS:3}
     chat-topic-replicas: ${KAFKA_CHAT_REPLICAS:1}
     chat-send-timeout-seconds: ${KAFKA_CHAT_SEND_TIMEOUT_SECONDS:20}
+    behavior-topic: ${KAFKA_BEHAVIOR_TOPIC:user-behavior-topic}
+    behavior-topic-partitions: ${KAFKA_BEHAVIOR_PARTITIONS:3}
+    behavior-topic-replicas: ${KAFKA_BEHAVIOR_REPLICAS:1}
+  scheduler:
+    # 大屏预聚合执行频率；演示时可设为 0 */1 * * * ?
+    dashboard-cron: ${SCHEDULER_DASHBOARD_CRON:0 */5 * * * ?}
   rate-limit:
     # 限流总开关：false 时拦截器直接放行，便于紧急关闭
     enabled: ${RATE_LIMIT_ENABLED:true}
