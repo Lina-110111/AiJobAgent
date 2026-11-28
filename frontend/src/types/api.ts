@@ -316,3 +316,34 @@ export interface ChatStats {
   messageCount: number
   onlineUsers: Array<{ userId: number; name: string; role: string }>
 }
+
+/** 埋点行为类型，与后端 user_behavior.event_type 白名单一致 */
+export type BehaviorEventType = 'VIEW' | 'SEARCH' | 'APPLY' | 'CLICK' | 'STAY'
+
+/** POST /behaviors/report 上报请求 */
+export interface BehaviorReportPayload {
+  eventType: BehaviorEventType
+  page?: string
+  targetType?: string
+  targetId?: number
+  category?: string
+  keywords?: string
+  staySeconds?: number
+  extra?: string
+  eventTime?: string
+}
+
+/** 行为记录（GET /behaviors/my 返回，对应 user_behavior 表） */
+export interface UserBehavior {
+  id: number
+  userId: number
+  eventType: BehaviorEventType
+  targetType?: string
+  targetId?: number
+  category?: string
+  keywords?: string
+  staySeconds?: number
+  /** JSON 字符串，页面路径 page 等扩展字段 */
+  extra?: string
+  eventTime?: string
+}
