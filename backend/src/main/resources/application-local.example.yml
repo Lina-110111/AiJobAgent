@@ -1,0 +1,23 @@
+# 本机开发配置模板。
+# 使用方法：复制本文件，改名为 application-local.yml；本机开发地址一般不用改，主要填下面的密码。
+# application-local.yml 是本机私有配置，不要打进交付包，也不要提交到代码仓库。
+spring:
+  datasource:
+    # 本机开发保持 localhost:3306；连接远程数据库时把主机换成主机名或 IP
+    url: jdbc:mysql://localhost:3306/job_agent?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 你的数据库密码
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      # 本机 Redis 未设密码可留空；设了密码再填这里
+      password:
+  mail:
+    username: 你的QQ邮箱@qq.com
+    password: 邮箱SMTP授权码（不是邮箱登录密码；不使用邮件功能可留空）
+
+app:
+  jwt:
+    # 本地开发随便填一个不少于 32 位的字符串；生产环境必须换成长随机密钥
+    secret: local-dev-jwt-secret-key-please-change-me-to-a-long-random-string-xxxx-yyyy
