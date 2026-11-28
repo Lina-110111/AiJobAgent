@@ -35,6 +35,15 @@ public final class RedisKeys {
     /** 聊天跨实例 fanout 频道 */
     public static final String CHAT_FANOUT_CHANNEL = PREFIX + "chat:fanout";
 
+    /** 大屏预聚合缓存：job-agent:cache:dashboard:overview */
+    public static final String DASHBOARD_OVERVIEW_CACHE = PREFIX + "cache:dashboard:overview";
+
+    /** 用户兴趣特征（ZSet）：job-agent:feature:user:category:<userId> */
+    public static final String FEATURE_USER_CATEGORY_PREFIX = PREFIX + "feature:user:category:";
+
+    /** 用户兴趣特征（ZSet）：job-agent:feature:user:keyword:<userId> */
+    public static final String FEATURE_USER_KEYWORD_PREFIX = PREFIX + "feature:user:keyword:";
+
     private RedisKeys() {
     }
 
