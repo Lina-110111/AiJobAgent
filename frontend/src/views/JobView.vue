@@ -1,5 +1,30 @@
 <template>
   <div class="page">
+    <el-card shadow="never" class="interest-card" v-loading="interestLoading">
+      <template #header>
+        <div class="card-header">
+          <span>我的兴趣标签</span>
+          <el-button link type="primary" @click="loadInterests">刷新</el-button>
+        </div>
+      </template>
+      <div v-if="interestTags.length" class="interest-tags">
+        <el-tag
+          v-for="tag in interestTags"
+          :key="tag.key"
+          :type="tag.tagType"
+          size="large"
+          effect="plain"
+        >
+          {{ tag.name }}<span class="interest-score">{{ tag.score }}</span>
+        </el-tag>
+      </div>
+      <el-empty
+        v-else
+        :image-size="56"
+        description="暂无兴趣标签，浏览、搜索、匹配或投递岗位后会自动生成"
+      />
+    </el-card>
+
     <el-card shadow="never">
       <template #header>
         <div class="card-header">
@@ -7,7 +32,7 @@
           <div class="filters">
             <el-input v-model="keyword" placeholder="岗位 / 企业 / 技能关键词" clearable style="width: 240px" />
             <el-input v-model="city" placeholder="城市" clearable style="width: 140px" />
-            <el-button type="primary" @click="load(1)">查询</el-button>
+            <el-button type="primary" @click="search">查询</el-button>
             <el-button v-if="canPublish" @click="publishVisible = true">发布岗位</el-button>
           </div>
         </div>
@@ -93,11 +118,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { jobApi } from '@/api'
+import { behaviorApi, jobApi } from '@/api'
 import { useUserStore } from '@/store/user'
-import type { JobMatch, JobPost } from '@/types/api'
+import { BEHAVIOR_WEIGHT, track, trackJob } from '@/utils/track'
+import type { JobMatch, JobPost, UserBehavior } from '@/types/api'
 
 const userStore = useUserStore()
 // 学生专属操作（智能匹配、一键投递）用角色判断
@@ -114,6 +140,17 @@ const loading = ref(false)
 const applyingId = ref<number | null>(null)
 const keyword = ref('')
 const city = ref('')
+// 页面进入时间，用于离开时上报停留时长
+const pageEnteredAt = Date.now()
+
+interface InterestTag {
+  key: string
+  name: string
+  score: number
+  tagType: 'primary' | 'success'
+}
+const interestTags = ref<InterestTag[]>([])
+const interestLoading = ref(false)
 
 const matchVisible = ref(false)
 const matchResult = ref<JobMatch | null>(null)
@@ -135,7 +172,58 @@ async function load(page = 1) {
   }
 }
 
+function search() {
+  // 有关键词才记 SEARCH，空查询按普通翻页处理
+  if (keyword.value.trim()) {
+    track('SEARCH', { keywords: keyword.value.trim(), extra: { city: city.value.trim() } })
+  }
+  void load(1)
+}
+
+/** 按行为权重把类别、关键词聚合成标签，取各自 top6 */
+function buildInterestTags(records: UserBehavior[]): InterestTag[] {
+  const categoryScores = new Map<string, number>()
+  const keywordScores = new Map<string, number>()
+  for (const record of records) {
+    const weight = BEHAVIOR_WEIGHT[record.eventType] ?? 1
+    const category = record.category?.trim()
+    if (category) {
+      categoryScores.set(category, (categoryScores.get(category) ?? 0) + weight)
+    }
+    if (record.keywords?.trim()) {
+      for (const keyword of record.keywords.split(/[,，\s]+/)) {
+        const name = keyword.trim()
+        if (name) {
+          keywordScores.set(name, (keywordScores.get(name) ?? 0) + weight)
+        }
+      }
+    }
+  }
+  const toTags = (scores: Map<string, number>, prefix: string, tagType: InterestTag['tagType']) =>
+    [...scores.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([name, score]) => ({ key: `${prefix}-${name}`, name, score, tagType }))
+  return [
+    ...toTags(categoryScores, 'category', 'primary'),
+    ...toTags(keywordScores, 'keyword', 'success')
+  ]
+}
+
+async function loadInterests() {
+  interestLoading.value = true
+  try {
+    const data = await behaviorApi.myBehaviors(1, 100)
+    interestTags.value = buildInterestTags(data.records)
+  } catch {
+    // 未登录或接口异常时保持上一次结果，不打断岗位浏览
+  } finally {
+    interestLoading.value = false
+  }
+}
+
 async function match(row: JobPost) {
+  trackJob('CLICK', row, { extra: { action: 'match' } })
   matchResult.value = await jobApi.match(row.id)
   matchVisible.value = true
 }
@@ -146,6 +234,7 @@ async function apply(row: JobPost) {
   applyingId.value = row.id
   try {
     await jobApi.apply(row.id)
+    trackJob('APPLY', row)
     ElMessage.success('投递成功，通知正在后台发送…')
   } finally {
     applyingId.value = null
@@ -169,10 +258,37 @@ async function publish() {
   load(1)
 }
 
-onMounted(() => load())
+onMounted(() => {
+  track('VIEW')
+  void load()
+  void loadInterests()
+})
+
+onBeforeUnmount(() => {
+  track('STAY', {
+    staySeconds: Math.max(1, Math.round((Date.now() - pageEnteredAt) / 1000))
+  })
+})
 </script>
 
 <style scoped>
+.interest-card {
+  margin-bottom: 16px;
+}
+
+.interest-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.interest-score {
+  margin-left: 6px;
+  color: #909399;
+  font-size: 12px;
+}
+
 .card-header {
   display: flex;
   justify-content: space-between;
