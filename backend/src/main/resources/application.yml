@@ -123,9 +123,6 @@ app:
   scheduler:
     # 大屏预聚合执行频率；演示时可设为 0 */1 * * * ?
     dashboard-cron: ${SCHEDULER_DASHBOARD_CRON:0 */5 * * * ?}
-    # 日志清理任务：每天凌晨 3 点清理超过保留天数的操作/登录日志
-    log-cleanup-cron: ${SCHEDULER_LOG_CLEANUP_CRON:0 0 3 * * ?}
-    log-retention-days: ${SCHEDULER_LOG_RETENTION_DAYS:30}
   recommend:
     # 实时特征消费者组
     feature-consumer-group: ${KAFKA_RECOMMEND_GROUP:job-agent-recommend-feature}

@@ -63,20 +63,6 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/RbacView.vue'),
         // 权限管理页：只有院系管理员（拥有 user:manage 权限码）能进
         meta: { title: '权限管理', roles: ['COLLEGE_ADMIN'] as RoleCode[], perm: 'user:manage' }
-      },
-      {
-        path: 'recommend',
-        name: 'recommend',
-        component: () => import('@/views/RecommendView.vue'),
-        // 实时推荐-兴趣画像：所有登录用户可查看自己的实时特征
-        meta: { title: '我的兴趣', roles: ALL }
-      },
-      {
-        path: 'log',
-        name: 'log',
-        component: () => import('@/views/LogView.vue'),
-        // 日志审计（系统/登录/定时任务日志）：仅院系管理员可见
-        meta: { title: '日志审计', roles: ['COLLEGE_ADMIN'] as RoleCode[] }
       }
     ]
   },
@@ -99,9 +85,7 @@ export const menus: MenuItem[] = [
   { index: '/hr-screen', title: '投递大屏', icon: 'DataBoard', roles: ['HR'], perm: 'resume:view' },
   { index: '/profile', title: '个人档案', icon: 'User', roles: ALL },
   { index: '/intern-log', title: '实习日志', icon: 'Notebook', roles: ALL },
-  { index: '/rbac', title: '权限管理', icon: 'Setting', roles: ['COLLEGE_ADMIN'] as RoleCode[], perm: 'user:manage' },
-  { index: '/recommend', title: '我的兴趣', icon: 'MagicStick', roles: ALL },
-  { index: '/log', title: '日志审计', icon: 'Document', roles: ['COLLEGE_ADMIN'] as RoleCode[] }
+  { index: '/rbac', title: '权限管理', icon: 'Setting', roles: ['COLLEGE_ADMIN'] as RoleCode[], perm: 'user:manage' }
 ]
 
 router.beforeEach(async (to) => {
