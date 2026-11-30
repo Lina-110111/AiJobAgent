@@ -23,7 +23,12 @@ import type {
   RolePerm,
   UserInfo,
   BehaviorReportPayload,
-  UserBehavior
+  UserBehavior,
+  LoginLogItem,
+  LogPageResult,
+  LogSummary,
+  OperationLogItem,
+  ScheduleLogItem
 } from '@/types/api'
 
 /** 认证与用户档案 */
@@ -150,4 +155,22 @@ export const behaviorApi = {
   /** 当前用户的行为记录，用于前端聚合"我的兴趣标签" */
   myBehaviors: (pageNum = 1, pageSize = 100) =>
     http.get<PageData<UserBehavior>>('/behaviors/my', { pageNum, pageSize }, { silent: true })
+}
+
+/** 日志中心：操作日志、登录日志、定时任务执行记录与统计概览 */
+export const logApi = {
+  /** 操作日志分页：module/status/username/begin/end/page/size */
+  operationPage: (params: Record<string, unknown> = {}) =>
+    http.get<LogPageResult<OperationLogItem>>('/logs/operations', params),
+
+  /** 登录日志分页：username/loginType/status/begin/end/page/size */
+  loginPage: (params: Record<string, unknown> = {}) =>
+    http.get<LogPageResult<LoginLogItem>>('/logs/login', params),
+
+  /** 定时任务执行记录分页（P1 后端提供） */
+  schedulePage: (params: Record<string, unknown> = {}) =>
+    http.get<LogPageResult<ScheduleLogItem>>('/scheduler/logs', params),
+
+  /** 最近 N 天日志统计概览 */
+  summary: (days = 7) => http.get<LogSummary>('/logs/summary', { days })
 }

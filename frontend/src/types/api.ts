@@ -347,3 +347,76 @@ export interface UserBehavior {
   extra?: string
   eventTime?: string
 }
+
+/** 后端审计日志统一分页结构 */
+export interface LogPageResult<T> {
+  records: T[]
+  total: number
+  page: number
+  size: number
+}
+
+/** 操作日志记录（sys_operation_log） */
+export interface OperationLogItem {
+  id: number
+  userId?: number
+  username?: string
+  roleCode?: string
+  module?: string
+  operation?: string
+  method?: string
+  requestUri?: string
+  httpMethod?: string
+  requestParams?: string
+  clientIp?: string
+  /** 1 成功 / 0 失败 */
+  status: number
+  errorMsg?: string
+  costMs?: number
+  createTime?: string
+}
+
+/** 登录日志记录（sys_login_log） */
+export interface LoginLogItem {
+  id: number
+  userId?: number
+  username?: string
+  /** PASSWORD / SMS / EMAIL */
+  loginType?: string
+  /** 1 成功 / 0 失败 */
+  status: number
+  failReason?: string
+  clientIp?: string
+  userAgent?: string
+  loginTime?: string
+}
+
+/** 定时任务执行记录（sys_schedule_log） */
+export interface ScheduleLogItem {
+  id: number
+  taskName?: string
+  cronExpr?: string
+  startTime?: string
+  endTime?: string
+  costMs?: number
+  /** SUCCESS / FAILED */
+  status?: string
+  message?: string
+  createTime?: string
+}
+
+/** GET /logs/summary 返回的统计概览 */
+export interface LogSummary {
+  operations: {
+    days: number
+    total: number
+    fail: number
+    avgCostMs: number
+  }
+  login: {
+    days: number
+    total: number
+    fail: number
+    successUsers: number
+  }
+}
