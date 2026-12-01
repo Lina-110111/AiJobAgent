@@ -74,6 +74,11 @@ spring:
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     listener:
       ack-mode: manual_immediate
+  elasticsearch:
+    # 全文检索：本机 Docker 单节点，关闭安全认证
+    uris: ${ES_URIS:http://127.0.0.1:9200}
+    connection-timeout: 5s
+    socket-timeout: 30s
 
 mybatis-plus:
   configuration:
@@ -123,6 +128,11 @@ app:
   scheduler:
     # 大屏预聚合执行频率；演示时可设为 0 */1 * * * ?
     dashboard-cron: ${SCHEDULER_DASHBOARD_CRON:0 */5 * * * ?}
+  search:
+    # MySQL → ES 增量同步频率，默认 10 分钟
+    sync-cron: ${SEARCH_SYNC_CRON:0 */10 * * * ?}
+    # 单次同步批量大小
+    sync-batch-size: ${SEARCH_SYNC_BATCH_SIZE:500}
   recommend:
     # 实时特征消费者组
     feature-consumer-group: ${KAFKA_RECOMMEND_GROUP:job-agent-recommend-feature}

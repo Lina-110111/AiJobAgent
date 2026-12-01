@@ -33,7 +33,13 @@
         <div class="card-header">
           <span>岗位列表</span>
           <div class="filters">
-            <el-input v-model="keyword" placeholder="岗位 / 企业 / 技能关键词" clearable style="width: 240px" />
+            <SearchBox
+              v-model="keyword"
+              placeholder="岗位 / 企业 / 技能关键词"
+              width="260px"
+              :fetcher="suggestJobs"
+              @search="search"
+            />
             <el-input v-model="city" placeholder="城市" clearable style="width: 140px" />
             <el-button type="primary" @click="search">查询</el-button>
             <el-button v-if="canPublish" @click="publishVisible = true">发布岗位</el-button>
@@ -42,8 +48,18 @@
       </template>
 
       <el-table :data="list" v-loading="loading" stripe>
-        <el-table-column prop="title" label="岗位" min-width="170" />
-        <el-table-column prop="companyName" label="企业" min-width="170" />
+        <el-table-column label="岗位" min-width="170">
+          <template #default="{ row }">
+            <span v-if="row.titleHtml" v-html="row.titleHtml" />
+            <span v-else>{{ row.title }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="企业" min-width="170">
+          <template #default="{ row }">
+            <span v-if="row.companyHtml" v-html="row.companyHtml" />
+            <span v-else>{{ row.companyName }}</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="city" label="城市" width="100" />
         <el-table-column label="薪资(元/月)" width="150">
           <template #default="{ row }">
@@ -123,7 +139,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { recommendApi, jobApi } from '@/api'
+import { recommendApi, jobApi, searchApi } from '@/api'
+import SearchBox from '@/components/SearchBox.vue'
 import { useUserStore } from '@/store/user'
 import { track, trackJob } from '@/utils/track'
 import type { JobMatch, JobPost } from '@/types/api'
@@ -135,7 +152,13 @@ const isStudent = computed(() => userStore.roleCode === 'STUDENT')
 const canPublish = computed(() => userStore.hasPerm('job:add'))
 const canOffline = computed(() => userStore.hasPerm('job:delete'))
 
-const list = ref<JobPost[]>([])
+/** 列表行：ES 命中时额外带高亮 HTML 片段 */
+interface JobRow extends JobPost {
+  titleHtml?: string
+  companyHtml?: string
+}
+
+const list = ref<JobRow[]>([])
 const total = ref(0)
 const pageNum = ref(1)
 const pageSize = 10
@@ -143,6 +166,8 @@ const loading = ref(false)
 const applyingId = ref<number | null>(null)
 const keyword = ref('')
 const city = ref('')
+/** 搜索联想：走 Elasticsearch 全文索引 */
+const suggestJobs = (kw: string) => searchApi.suggest('job', kw)
 // 页面进入时间，用于离开时上报停留时长
 const pageEnteredAt = Date.now()
 
@@ -167,9 +192,21 @@ async function load(page = 1) {
   pageNum.value = page
   loading.value = true
   try {
-    const data = await jobApi.list({ pageNum: pageNum.value, pageSize, keyword: keyword.value, city: city.value })
-    list.value = data.records
-    total.value = data.total
+    const kw = keyword.value.trim()
+    if (kw) {
+      // 有关键词走 ES 全文检索，服务端返回高亮片段
+      const data = await searchApi.jobs({ keyword: kw, page: pageNum.value, size: pageSize })
+      list.value = data.records.map((hit) => ({
+        ...(hit as unknown as JobPost),
+        titleHtml: hit.highlight?.title,
+        companyHtml: hit.highlight?.companyName
+      }))
+      total.value = data.total
+    } else {
+      const data = await jobApi.list({ pageNum: pageNum.value, pageSize, keyword: '', city: city.value })
+      list.value = data.records
+      total.value = data.total
+    }
   } finally {
     loading.value = false
   }

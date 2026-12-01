@@ -4,21 +4,49 @@
       <template #header>
         <div class="card-header">
           <span>实习日志 / 面试历史记录</span>
-          <el-tag :type="BASELINE_MODE ? 'warning' : 'success'" effect="plain">
-            {{ BASELINE_MODE ? '基线模式：一次性全量渲染' : '懒加载模式：分批滚动加载' }}
-          </el-tag>
+          <div class="filters">
+            <SearchBox
+              v-model="keyword"
+              placeholder="搜索日志内容 / 批阅留言"
+              width="260px"
+              :fetcher="suggestLogs"
+              @search="doSearch"
+            />
+            <el-tag :type="BASELINE_MODE ? 'warning' : 'success'" effect="plain">
+              {{ BASELINE_MODE ? '基线模式：一次性全量渲染' : '懒加载模式：分批滚动加载' }}
+            </el-tag>
+          </div>
         </div>
       </template>
 
-      <div v-for="log in visibleLogs" :key="log.id" class="log-item">
-        <div class="log-line">
-          <span class="log-title">{{ log.title }}</span>
-          <span class="log-date">{{ log.date }}</span>
+      <template v-if="searchMode">
+        <div v-if="searching" class="log-item">
+          <el-text type="info">搜索中…</el-text>
         </div>
-        <div class="log-content">{{ log.content }}</div>
-      </div>
+        <div v-else-if="!searchHits.length" class="log-item">
+          <el-text type="info">没有匹配的实习日志</el-text>
+        </div>
+        <div v-for="hit in searchHits" :key="'s-' + hit.id" class="log-item">
+          <div class="log-line">
+            <span class="log-title">日志 #{{ hit.id }} · 第 {{ hit.weekNo ?? '-' }} 周</span>
+            <span class="log-date">{{ hit.logDate || '' }}</span>
+          </div>
+          <div class="log-content" v-html="hit.highlight?.content || ''" />
+          <div v-if="hit.highlight?.teacherComment" class="log-content" v-html="hit.highlight.teacherComment" />
+        </div>
+      </template>
 
-      <div ref="sentinelRef" class="sentinel">
+      <template v-else>
+        <div v-for="log in visibleLogs" :key="log.id" class="log-item">
+          <div class="log-line">
+            <span class="log-title">{{ log.title }}</span>
+            <span class="log-date">{{ log.date }}</span>
+          </div>
+          <div class="log-content">{{ log.content }}</div>
+        </div>
+      </template>
+
+      <div v-if="!searchMode" ref="sentinelRef" class="sentinel">
         <el-text v-if="loading" type="info">加载中…</el-text>
         <el-text v-else-if="!hasMore" type="info">已加载全部日志</el-text>
       </div>
@@ -27,7 +55,37 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import SearchBox from '@/components/SearchBox.vue'
+import { searchApi } from '@/api'
+import type { InternLogSearchHit } from '@/types/api'
+
+/** 全文搜索：关键词非空时展示 ES 检索结果（含高亮） */
+const keyword = ref('')
+const searchHits = ref<InternLogSearchHit[]>([])
+const searching = ref(false)
+const searchMode = computed(() => keyword.value.trim().length > 0)
+const suggestLogs = (kw: string) => searchApi.suggest('intern', kw)
+
+watch(keyword, (value) => {
+  if (!value.trim()) {
+    searchHits.value = []
+  }
+})
+
+async function doSearch() {
+  if (!searchMode.value) {
+    searchHits.value = []
+    return
+  }
+  searching.value = true
+  try {
+    const data = await searchApi.internLogs({ keyword: keyword.value.trim(), page: 1, size: 20 })
+    searchHits.value = data.records
+  } finally {
+    searching.value = false
+  }
+}
 
 /**
  * 【A-1 提速 · 长列表懒加载】

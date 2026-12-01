@@ -61,6 +61,12 @@
       <artifactId>spring-boot-starter-aop</artifactId>
     </dependency>
 
+    <!-- 全文检索：Elasticsearch -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-elasticsearch</artifactId>
+    </dependency>
+
     <!-- 持久层：MyBatis-Plus + MySQL -->
     <dependency>
       <groupId>com.baomidou</groupId>

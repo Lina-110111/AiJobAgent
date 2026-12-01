@@ -445,3 +445,43 @@ export interface LogSummary {
     fail: number
   }
 }
+
+/** 全文搜索：岗位命中项 */
+export interface JobSearchHit {
+  id: number
+  title?: string
+  companyName?: string
+  city?: string
+  category?: string
+  salaryMin?: number
+  salaryMax?: number
+  educationReq?: string
+  deadline?: string
+  /** 高亮片段：匹配词用 em 包裹，其余内容已转义 */
+  highlight?: {
+    title?: string
+    companyName?: string
+    description?: string
+  }
+}
+
+/** 全文搜索：实习日志命中项 */
+export interface InternLogSearchHit {
+  id: number
+  applyId?: number
+  studentId?: number
+  weekNo?: number
+  logDate?: string
+  highlight?: {
+    content?: string
+    teacherComment?: string
+  }
+}
+
+/** 全文搜索分页结果 */
+export interface SearchPage<T> {
+  total: number
+  page: number
+  size: number
+  records: T[]
+}

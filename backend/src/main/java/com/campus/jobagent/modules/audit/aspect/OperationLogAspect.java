@@ -51,7 +51,8 @@ public class OperationLogAspect {
 
     @Pointcut("execution(* com.campus.jobagent.modules..controller..*.*(..)) "
             + "&& !within(com.campus.jobagent.modules.audit.controller.LogController) "
-            + "&& !within(com.campus.jobagent.modules.behavior.controller.UserBehaviorController)")
+            + "&& !within(com.campus.jobagent.modules.behavior.controller.UserBehaviorController) "
+            + "&& !within(com.campus.jobagent.modules.search.controller.SearchController)")
     public void controllerPointcut() {
     }
 

@@ -28,7 +28,10 @@ import type {
   LogPageResult,
   LogSummary,
   OperationLogItem,
-  ScheduleLogItem
+  ScheduleLogItem,
+  JobSearchHit,
+  InternLogSearchHit,
+  SearchPage
 } from '@/types/api'
 
 /** 认证与用户档案 */
@@ -86,6 +89,16 @@ export const jobApi = {
 /** 就业数据看板 */
 export const dashboardApi = {
   overview: () => http.get<DashboardData>('/dashboard/overview')
+}
+
+/** 全文搜索（Elasticsearch）：岗位 / 实习日志 / 联想 */
+export const searchApi = {
+  jobs: (params: Record<string, unknown> = {}) =>
+    http.get<SearchPage<JobSearchHit>>('/search/jobs', params, { silent: true }),
+  internLogs: (params: Record<string, unknown> = {}) =>
+    http.get<SearchPage<InternLogSearchHit>>('/search/intern-logs', params, { silent: true }),
+  suggest: (type: 'job' | 'intern', keyword: string) =>
+    http.get<string[]>('/search/suggest', { type, keyword }, { silent: true })
 }
 
 /** RBAC 角色-权限矩阵（仅拥有 user:manage 权限的角色可访问） */

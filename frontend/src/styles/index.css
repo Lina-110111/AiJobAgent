@@ -2,6 +2,21 @@
   box-sizing: border-box;
 }
 
+/* 全文搜索高亮：参考百度/浏览器搜索结果，命中词红色加粗 + 浅底 */
+em.hl {
+  color: #f5222d;
+  font-style: normal;
+  font-weight: 600;
+  background: rgba(245, 34, 45, 0.08);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+/* 联想下拉项整行高亮 */
+.search-suggest em.hl {
+  color: #f5222d;
+}
+
 html,
 body,
 #app {
