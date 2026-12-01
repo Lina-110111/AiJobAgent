@@ -3,6 +3,7 @@ package com.campus.jobagent.modules.audit.controller;
 import com.campus.jobagent.common.api.Result;
 import com.campus.jobagent.modules.audit.service.LoginLogService;
 import com.campus.jobagent.modules.audit.service.OperationLogService;
+import com.campus.jobagent.modules.scheduler.service.ScheduleLogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class LogController {
 
     private final OperationLogService operationLogService;
     private final LoginLogService loginLogService;
+    private final ScheduleLogService scheduleLogService;
 
     @Operation(summary = "分页查询操作日志")
     @GetMapping("/operations")
@@ -71,6 +73,7 @@ public class LogController {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("operations", operationLogService.stats(days));
         data.put("login", loginLogService.stats(days));
+        data.put("schedule", scheduleLogService.stats(days));
         return Result.ok(data);
     }
 

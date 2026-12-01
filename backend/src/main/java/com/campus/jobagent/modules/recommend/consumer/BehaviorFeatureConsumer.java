@@ -40,7 +40,7 @@ public class BehaviorFeatureConsumer {
         try {
             featureService.aggregate(behavior);
             ack.acknowledge();
-            log.debug("特征聚合完成 uid={} event={} category={}",
+            log.info("实时特征更新完成 uid={} event={} category={}",
                     behavior.getUserId(), behavior.getEventType(), behavior.getCategory());
         } catch (Exception e) {
             // 处理失败不提交 offset，等待 Kafka 重投

@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <el-row :gutter="16" class="summary-row">
-      <el-col v-for="card in summaryCards" :key="card.label" :span="6">
+      <el-col v-for="card in summaryCards" :key="card.label" :span="4">
         <el-card shadow="never" class="stat-card">
           <div class="stat-label">{{ card.label }}</div>
           <div class="stat-value">
@@ -47,7 +47,7 @@
           />
         </template>
 
-        <template v-else>
+        <template v-else-if="activeTab === 'operation'">
           <el-input
             v-model="operationForm.username"
             placeholder="操作人账号"
@@ -77,8 +77,9 @@
           />
         </template>
 
-        <el-button type="primary" @click="search">查询</el-button>
-        <el-button @click="resetFilters">重置</el-button>
+        <el-button v-if="activeTab !== 'system'" type="primary" @click="search">查询</el-button>
+        <el-button v-if="activeTab !== 'system'" @click="resetFilters">重置</el-button>
+        <el-button @click="refreshAll">刷新</el-button>
       </div>
 
       <el-table v-loading="loading" :data="tableData" stripe border>
@@ -100,7 +101,7 @@
           <el-table-column prop="loginTime" label="登录时间" width="180" />
         </template>
 
-        <template v-else>
+        <template v-else-if="activeTab === 'operation'">
           <el-table-column prop="id" label="ID" width="80" />
           <el-table-column prop="username" label="操作人" min-width="120" />
           <el-table-column prop="module" label="模块" width="110" />
@@ -119,6 +120,27 @@
           </el-table-column>
           <el-table-column prop="createTime" label="时间" width="180" />
         </template>
+
+        <template v-else>
+          <el-table-column prop="id" label="ID" width="80" />
+          <el-table-column label="类型" width="110">
+            <template #default>定时任务</template>
+          </el-table-column>
+          <el-table-column prop="taskName" label="任务名" min-width="180" show-overflow-tooltip />
+          <el-table-column prop="cronExpr" label="Cron" width="150" show-overflow-tooltip />
+          <el-table-column prop="startTime" label="开始时间" width="180" />
+          <el-table-column label="耗时" width="100">
+            <template #default="{ row }">{{ row.costMs ?? '-' }} ms</template>
+          </el-table-column>
+          <el-table-column label="状态" width="100">
+            <template #default="{ row }">
+              <el-tag :type="row.status === 'SUCCESS' ? 'success' : 'danger'">
+                {{ row.status === 'SUCCESS' ? '成功' : '失败' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="message" label="说明" min-width="180" show-overflow-tooltip />
+        </template>
       </el-table>
 
       <el-pagination
@@ -136,15 +158,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { logApi } from '@/api'
-import type { LoginLogItem, LogSummary, OperationLogItem } from '@/types/api'
+import type { LoginLogItem, LogSummary, OperationLogItem, ScheduleLogItem } from '@/types/api'
 
 type LogTab = 'system' | 'operation' | 'login'
 
 const activeTab = ref<LogTab>('system')
 const loading = ref(false)
-const tableData = ref<Array<OperationLogItem | LoginLogItem>>([])
+const tableData = ref<Array<OperationLogItem | LoginLogItem | ScheduleLogItem>>([])
 const total = ref(0)
 const page = ref(1)
 const size = ref(20)
@@ -164,10 +186,12 @@ const operationDateRange = ref<[string, string] | []>([])
 const loginDateRange = ref<[string, string] | []>([])
 
 const summaryCards = computed(() => [
-  { label: '操作总量', value: summary.value?.operations.total ?? 0, unit: '次' },
-  { label: '操作失败', value: summary.value?.operations.fail ?? 0, unit: '次' },
-  { label: '登录总量', value: summary.value?.login.total ?? 0, unit: '次' },
-  { label: '登录失败', value: summary.value?.login.fail ?? 0, unit: '次' }
+  { label: '今日操作', value: summary.value?.operations.total ?? 0, unit: '次' },
+  { label: '今日操作失败', value: summary.value?.operations.fail ?? 0, unit: '次' },
+  { label: '今日登录', value: summary.value?.login.total ?? 0, unit: '次' },
+  { label: '今日登录失败', value: summary.value?.login.fail ?? 0, unit: '次' },
+  { label: '今日定时任务', value: summary.value?.schedule?.total ?? 0, unit: '次' },
+  { label: '今日任务失败', value: summary.value?.schedule?.fail ?? 0, unit: '次' }
 ])
 
 function loginTypeLabel(type?: string): string {
@@ -182,7 +206,7 @@ function dateParams(range: [string, string] | []): { begin?: string; end?: strin
 
 async function loadSummary() {
   try {
-    summary.value = await logApi.summary(7)
+    summary.value = await logApi.summary(1)
   } catch {
     // 概览失败不阻断日志表格展示
   }
@@ -216,9 +240,11 @@ async function loadLogin() {
   total.value = data.total
 }
 
-/** 系统日志当前复用操作日志；后续若后端补应用日志接口，可在这里切换。 */
-async function loadSystem() {
-  await loadOperations()
+/** 系统日志：展示定时任务等系统自身事件的执行记录。 */
+async function loadSchedules() {
+  const data = await logApi.schedulePage({ page: page.value, size: size.value })
+  tableData.value = data.records
+  total.value = data.total
 }
 
 async function load() {
@@ -229,10 +255,12 @@ async function load() {
     } else if (activeTab.value === 'operation') {
       await loadOperations()
     } else {
-      await loadSystem()
+      await loadSchedules()
     }
   } finally {
     loading.value = false
+    // 列表变化后同步刷新顶部统计，保证数据跟操作同步
+    void loadSummary()
   }
 }
 
@@ -269,9 +297,32 @@ function handleSizeChange(newSize: number) {
   void load()
 }
 
-onMounted(() => {
+/** 刷新统计卡片与当前列表：按钮、轮询、页面重新可见时共用。 */
+function refreshAll() {
   void loadSummary()
   void load()
+}
+
+let pollTimer: number | undefined
+
+function handleVisible() {
+  if (document.visibilityState === 'visible') {
+    refreshAll()
+  }
+}
+
+onMounted(() => {
+  refreshAll()
+  // 日志要随操作实时反映：30 秒自动刷新一次统计与当前页
+  pollTimer = window.setInterval(refreshAll, 30000)
+  document.addEventListener('visibilitychange', handleVisible)
+})
+
+onUnmounted(() => {
+  if (pollTimer) {
+    window.clearInterval(pollTimer)
+  }
+  document.removeEventListener('visibilitychange', handleVisible)
 })
 </script>
 

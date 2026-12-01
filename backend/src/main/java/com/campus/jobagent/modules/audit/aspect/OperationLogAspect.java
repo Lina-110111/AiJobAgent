@@ -50,7 +50,8 @@ public class OperationLogAspect {
     private final ObjectMapper objectMapper;
 
     @Pointcut("execution(* com.campus.jobagent.modules..controller..*.*(..)) "
-            + "&& !within(com.campus.jobagent.modules.audit.controller.LogController)")
+            + "&& !within(com.campus.jobagent.modules.audit.controller.LogController) "
+            + "&& !within(com.campus.jobagent.modules.behavior.controller.UserBehaviorController)")
     public void controllerPointcut() {
     }
 

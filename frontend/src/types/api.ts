@@ -438,4 +438,10 @@ export interface LogSummary {
     fail: number
     successUsers: number
   }
+  /** 定时任务执行概览（sys_schedule_log） */
+  schedule?: {
+    days: number
+    total: number
+    fail: number
+  }
 }
