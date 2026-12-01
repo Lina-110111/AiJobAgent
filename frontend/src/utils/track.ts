@@ -11,18 +11,6 @@ export interface TrackOptions {
   extra?: Record<string, unknown>
 }
 
-/**
- * 行为权重：与后端特征聚合口径保持一致（投递 > 点击 > 搜索 > 浏览 = 停留）。
- * 前端聚合"兴趣标签"时复用同一套权重。
- */
-export const BEHAVIOR_WEIGHT: Record<BehaviorEventType, number> = {
-  APPLY: 5,
-  CLICK: 3,
-  SEARCH: 2,
-  VIEW: 1,
-  STAY: 1
-}
-
 /** 取当前页面路径：hash 路由取 # 之后，history 路由取 pathname + search */
 function currentPage(): string {
   if (window.location.hash.startsWith('#/')) {
