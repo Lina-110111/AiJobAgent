@@ -348,21 +348,75 @@ export interface UserBehavior {
   eventTime?: string
 }
 
-/** 实时特征项：name + 累计加权分 */
-export interface FeatureItem {
-  name: string
-  score: number
+/** 后端审计日志统一分页结构 */
+export interface LogPageResult<T> {
+  records: T[]
+  total: number
+  page: number
+  size: number
 }
 
-/** GET /recommend/features/me 返回的用户兴趣特征画像（P3 Redis 实时特征） */
-export interface FeatureProfile {
-  userId: number
-  /** 长期兴趣：岗位类别 topN */
-  topCategories: FeatureItem[]
-  /** 长期兴趣：搜索关键词 topN */
-  topKeywords: FeatureItem[]
-  /** 滑动窗口内的类别 topN */
-  recentTopCategories: FeatureItem[]
-  /** 滑动窗口时长（小时） */
-  windowHours: number
+/** 操作日志记录（sys_operation_log） */
+export interface OperationLogItem {
+  id: number
+  userId?: number
+  username?: string
+  roleCode?: string
+  module?: string
+  operation?: string
+  method?: string
+  requestUri?: string
+  httpMethod?: string
+  requestParams?: string
+  clientIp?: string
+  /** 1 成功 / 0 失败 */
+  status: number
+  errorMsg?: string
+  costMs?: number
+  createTime?: string
+}
+
+/** 登录日志记录（sys_login_log） */
+export interface LoginLogItem {
+  id: number
+  userId?: number
+  username?: string
+  /** PASSWORD / SMS / EMAIL */
+  loginType?: string
+  /** 1 成功 / 0 失败 */
+  status: number
+  failReason?: string
+  clientIp?: string
+  userAgent?: string
+  loginTime?: string
+}
+
+/** 定时任务执行记录（sys_schedule_log） */
+export interface ScheduleLogItem {
+  id: number
+  taskName?: string
+  cronExpr?: string
+  startTime?: string
+  endTime?: string
+  costMs?: number
+  /** SUCCESS / FAILED */
+  status?: string
+  message?: string
+  createTime?: string
+}
+
+/** GET /logs/summary 返回的统计概览 */
+export interface LogSummary {
+  operations: {
+    days: number
+    total: number
+    fail: number
+    avgCostMs: number
+  }
+  login: {
+    days: number
+    total: number
+    fail: number
+    successUsers: number
+  }
 }

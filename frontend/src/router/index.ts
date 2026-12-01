@@ -63,6 +63,13 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/RbacView.vue'),
         // 权限管理页：只有院系管理员（拥有 user:manage 权限码）能进
         meta: { title: '权限管理', roles: ['COLLEGE_ADMIN'] as RoleCode[], perm: 'user:manage' }
+      },
+      {
+        path: 'log',
+        name: 'log-center',
+        component: () => import('@/views/log/LogCenterView.vue'),
+        // 日志中心：审计与登录安全记录，先按院系管理员开放；权限码待后端确认后可收紧
+        meta: { title: '日志中心', roles: ['COLLEGE_ADMIN'] as RoleCode[] }
       }
     ]
   },
@@ -85,7 +92,8 @@ export const menus: MenuItem[] = [
   { index: '/hr-screen', title: '投递大屏', icon: 'DataBoard', roles: ['HR'], perm: 'resume:view' },
   { index: '/profile', title: '个人档案', icon: 'User', roles: ALL },
   { index: '/intern-log', title: '实习日志', icon: 'Notebook', roles: ALL },
-  { index: '/rbac', title: '权限管理', icon: 'Setting', roles: ['COLLEGE_ADMIN'] as RoleCode[], perm: 'user:manage' }
+  { index: '/rbac', title: '权限管理', icon: 'Setting', roles: ['COLLEGE_ADMIN'] as RoleCode[], perm: 'user:manage' },
+  { index: '/log', title: '日志中心', icon: 'Document', roles: ['COLLEGE_ADMIN'] as RoleCode[] }
 ]
 
 router.beforeEach(async (to) => {
