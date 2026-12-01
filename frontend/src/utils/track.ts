@@ -11,9 +11,7 @@ export interface TrackOptions {
   extra?: Record<string, unknown>
 }
 
-/**
- * 取当前页面路径：hash 路由取 # 之后，history 路由取 pathname + search
- */
+/** 取当前页面路径：hash 路由取 # 之后，history 路由取 pathname + search */
 function currentPage(): string {
   if (window.location.hash.startsWith('#/')) {
     return window.location.hash.slice(1)

@@ -186,7 +186,7 @@ function search() {
 async function loadInterests() {
   interestLoading.value = true
   try {
-    // 直接读 P3 写进 Redis 的实时特征，不再前端重算
+    // 直接读 P3 写进 Redis 的实时特征，不在前端重算
     const data = await recommendApi.myFeatures(6)
     interestTags.value = [
       ...data.topCategories.map((item) => ({
