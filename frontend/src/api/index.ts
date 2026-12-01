@@ -23,7 +23,7 @@ import type {
   RolePerm,
   UserInfo,
   BehaviorReportPayload,
-  UserBehavior
+  FeatureProfile
 } from '@/types/api'
 
 /** 认证与用户档案 */
@@ -146,8 +146,11 @@ export const chatApi = {
 export const behaviorApi = {
   /** 上报一条行为：silent 避免埋点失败弹全局错误，也不阻塞业务操作 */
   report: (data: BehaviorReportPayload) =>
-    http.post<unknown>('/behaviors/report', data, undefined, { silent: true }),
-  /** 当前用户的行为记录，用于前端聚合"我的兴趣标签" */
-  myBehaviors: (pageNum = 1, pageSize = 100) =>
-    http.get<PageData<UserBehavior>>('/behaviors/my', { pageNum, pageSize }, { silent: true })
+    http.post<unknown>('/behaviors/report', data, undefined, { silent: true })
+}
+
+/** 实时推荐 - 用户兴趣特征（P3：Kafka 消费 → Redis 聚合） */
+export const recommendApi = {
+  /** 当前登录用户的兴趣画像，直接读 Redis 实时特征 */
+  myFeatures: (topN = 6) => http.get<FeatureProfile>('/recommend/features/me', { topN })
 }

@@ -347,3 +347,22 @@ export interface UserBehavior {
   extra?: string
   eventTime?: string
 }
+
+/** 实时特征项：name + 累计加权分 */
+export interface FeatureItem {
+  name: string
+  score: number
+}
+
+/** GET /recommend/features/me 返回的用户兴趣特征画像（P3 Redis 实时特征） */
+export interface FeatureProfile {
+  userId: number
+  /** 长期兴趣：岗位类别 topN */
+  topCategories: FeatureItem[]
+  /** 长期兴趣：搜索关键词 topN */
+  topKeywords: FeatureItem[]
+  /** 滑动窗口内的类别 topN */
+  recentTopCategories: FeatureItem[]
+  /** 滑动窗口时长（小时） */
+  windowHours: number
+}

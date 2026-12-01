@@ -15,9 +15,12 @@
           size="large"
           effect="plain"
         >
-          {{ tag.name }}<span class="interest-score">{{ tag.score }}</span>
+          {{ tag.name }}<span class="interest-score">{{ tag.score.toFixed(1) }}</span>
         </el-tag>
       </div>
+      <el-text v-if="interestTags.length" type="info" size="small" class="interest-source">
+        数据来源：Redis 实时特征（行为埋点 → Kafka → 特征聚合，随操作实时更新）
+      </el-text>
       <el-empty
         v-else
         :image-size="56"
@@ -120,10 +123,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { behaviorApi, jobApi } from '@/api'
+import { recommendApi, jobApi } from '@/api'
 import { useUserStore } from '@/store/user'
-import { BEHAVIOR_WEIGHT, track, trackJob } from '@/utils/track'
-import type { JobMatch, JobPost, UserBehavior } from '@/types/api'
+import { track, trackJob } from '@/utils/track'
+import type { JobMatch, JobPost } from '@/types/api'
 
 const userStore = useUserStore()
 // 学生专属操作（智能匹配、一键投递）用角色判断
@@ -180,41 +183,25 @@ function search() {
   void load(1)
 }
 
-/** 按行为权重把类别、关键词聚合成标签，取各自 top6 */
-function buildInterestTags(records: UserBehavior[]): InterestTag[] {
-  const categoryScores = new Map<string, number>()
-  const keywordScores = new Map<string, number>()
-  for (const record of records) {
-    const weight = BEHAVIOR_WEIGHT[record.eventType] ?? 1
-    const category = record.category?.trim()
-    if (category) {
-      categoryScores.set(category, (categoryScores.get(category) ?? 0) + weight)
-    }
-    if (record.keywords?.trim()) {
-      for (const keyword of record.keywords.split(/[,，\s]+/)) {
-        const name = keyword.trim()
-        if (name) {
-          keywordScores.set(name, (keywordScores.get(name) ?? 0) + weight)
-        }
-      }
-    }
-  }
-  const toTags = (scores: Map<string, number>, prefix: string, tagType: InterestTag['tagType']) =>
-    [...scores.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6)
-      .map(([name, score]) => ({ key: `${prefix}-${name}`, name, score, tagType }))
-  return [
-    ...toTags(categoryScores, 'category', 'primary'),
-    ...toTags(keywordScores, 'keyword', 'success')
-  ]
-}
-
 async function loadInterests() {
   interestLoading.value = true
   try {
-    const data = await behaviorApi.myBehaviors(1, 100)
-    interestTags.value = buildInterestTags(data.records)
+    // 直接读 P3 写进 Redis 的实时特征，不再前端重算
+    const data = await recommendApi.myFeatures(6)
+    interestTags.value = [
+      ...data.topCategories.map((item) => ({
+        key: `category-${item.name}`,
+        name: item.name,
+        score: item.score,
+        tagType: 'primary' as const
+      })),
+      ...data.topKeywords.map((item) => ({
+        key: `keyword-${item.name}`,
+        name: item.name,
+        score: item.score,
+        tagType: 'success' as const
+      }))
+    ]
   } catch {
     // 未登录或接口异常时保持上一次结果，不打断岗位浏览
   } finally {
@@ -287,6 +274,11 @@ onBeforeUnmount(() => {
   margin-left: 6px;
   color: #909399;
   font-size: 12px;
+}
+
+.interest-source {
+  display: block;
+  margin-top: 10px;
 }
 
 .card-header {
