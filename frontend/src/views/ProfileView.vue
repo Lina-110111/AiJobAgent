@@ -106,6 +106,18 @@ onMounted(async () => {
 })
 
 async function save() {
+  if (!form.realName?.trim()) {
+    ElMessage.warning('姓名不能为空')
+    return
+  }
+  if (form.phone && !/^1\d{10}$/.test(String(form.phone).trim())) {
+    ElMessage.warning('手机号格式不正确，应为 11 位数字')
+    return
+  }
+  if (form.email && !/^[\w.-]+@[\w.-]+\.\w+$/.test(String(form.email).trim())) {
+    ElMessage.warning('邮箱格式不正确')
+    return
+  }
   saving.value = true
   try {
     await authApi.updateProfile({ ...form })

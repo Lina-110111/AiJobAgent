@@ -40,7 +40,8 @@
               :fetcher="suggestJobs"
               @search="search"
             />
-            <el-input v-model="city" placeholder="城市" clearable style="width: 140px" />
+            <el-input v-model="city" placeholder="城市" clearable style="width: 140px"
+                      @keyup.enter="search" />
             <el-button type="primary" @click="search">查询</el-button>
             <el-button v-if="canPublish" @click="publishVisible = true">发布岗位</el-button>
           </div>
@@ -91,16 +92,38 @@
       <div v-if="matchResult">
         <el-progress type="dashboard" :percentage="matchResult.matchScore" :width="150" />
         <el-tag class="level" type="success" effect="plain">{{ matchResult.matchLevel }}</el-tag>
-        <h4>命中技能</h4>
-        <el-tag v-for="skill in matchResult.matchedSkills" :key="skill" class="tag">{{ skill }}</el-tag>
-        <h4>缺失技能（建议补齐）</h4>
-        <el-tag v-for="skill in matchResult.missingSkills" :key="skill" type="warning" class="tag">{{ skill }}</el-tag>
+        <template v-if="matchResult.matchedSkills.length">
+          <h4>命中技能</h4>
+          <el-tag v-for="skill in matchResult.matchedSkills" :key="skill" class="tag">{{ skill }}</el-tag>
+        </template>
+        <template v-if="matchResult.missingSkills.length">
+          <h4>缺失技能（建议补齐）</h4>
+          <el-tag v-for="skill in matchResult.missingSkills" :key="skill" type="warning" class="tag">{{ skill }}</el-tag>
+        </template>
         <h4>打分依据</h4>
         <ul>
           <li v-for="reason in matchResult.scoreReasons" :key="reason">{{ reason }}</li>
         </ul>
         <h4>智能体解读</h4>
-        <pre class="json">{{ JSON.stringify(matchResult.agentExplanation, null, 2) }}</pre>
+        <div v-if="agentView.hasContent" class="agent-explain">
+          <el-tag v-if="agentView.level" :type="agentView.levelType" effect="plain" class="level-tag">
+            {{ agentView.level }}
+          </el-tag>
+          <template v-if="agentView.reasons.length">
+            <div class="explain-sub">满足点</div>
+            <ul><li v-for="(item, i) in agentView.reasons" :key="'r' + i">{{ item }}</li></ul>
+          </template>
+          <template v-if="agentView.gaps.length">
+            <div class="explain-sub">待改进</div>
+            <ul><li v-for="(item, i) in agentView.gaps" :key="'g' + i">{{ item }}</li></ul>
+          </template>
+          <template v-if="agentView.advice.length">
+            <div class="explain-sub">投递建议</div>
+            <ul><li v-for="(item, i) in agentView.advice" :key="'a' + i">{{ item }}</li></ul>
+          </template>
+          <div v-if="agentView.engine" class="explain-engine">评分引擎：{{ agentView.engine }}</div>
+        </div>
+        <el-text v-else type="info" size="small">暂无智能体解读</el-text>
       </div>
     </el-drawer>
 
@@ -182,6 +205,29 @@ const interestLoading = ref(false)
 
 const matchVisible = ref(false)
 const matchResult = ref<JobMatch | null>(null)
+
+/** 把后端智能体解读收窄成结构化字段，避免在页面上裸露原始 JSON */
+function asStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.map((item) => String(item)).filter(Boolean) : []
+}
+
+const agentView = computed(() => {
+  const a = matchResult.value?.agentExplanation
+  if (!a) {
+    return { hasContent: false, level: '', levelType: 'info' as const, reasons: [] as string[], gaps: [] as string[], advice: [] as string[], engine: '' }
+  }
+  const level = typeof a.matchLevel === 'string' ? a.matchLevel : ''
+  const levelType = /较低|不足|待提升|不匹配|差距/.test(level) ? 'warning' : 'success'
+  return {
+    hasContent: true,
+    level,
+    levelType,
+    reasons: asStringArray(a.reasons),
+    gaps: asStringArray(a.gaps),
+    advice: asStringArray(a.applicationAdvice),
+    engine: typeof a.engine === 'string' ? a.engine : ''
+  }
+})
 const publishVisible = ref(false)
 const publishForm = reactive<Record<string, any>>({
   title: '', companyName: '', jobCategory: '互联网', city: '成都',
@@ -276,6 +322,10 @@ async function publish() {
     ElMessage.warning('岗位名称、企业名称、任职要求为必填项')
     return
   }
+  if (Number(publishForm.salaryMin) > Number(publishForm.salaryMax)) {
+    ElMessage.warning('薪资下限不能高于薪资上限')
+    return
+  }
   await jobApi.publish({ ...publishForm })
   ElMessage.success('岗位发布成功')
   publishVisible.value = false
@@ -346,12 +396,33 @@ onBeforeUnmount(() => {
   margin: 0 8px;
 }
 
-.json {
-  white-space: pre-wrap;
-  background: #f7f9fc;
-  padding: 10px;
-  border-radius: 6px;
+.agent-explain {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.level-tag {
+  align-self: flex-start;
+}
+
+.explain-sub {
+  font-weight: 600;
+  color: #1f2d3d;
+}
+
+.agent-explain ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.agent-explain li {
+  line-height: 1.7;
+  color: #475669;
+}
+
+.explain-engine {
   font-size: 12px;
-  line-height: 1.6;
+  color: #909399;
 }
 </style>

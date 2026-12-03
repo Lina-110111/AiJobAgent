@@ -103,6 +103,8 @@ public class SearchService {
                     .map(SearchHit::getContent)
                     .map(JobDoc::getTitle)
                     .filter(title -> title != null && !title.isBlank())
+                    // 只保留标题本身包含关键词的联想，避免靠企业名/技能命中却标题不含词的岗位混入
+                    .filter(title -> title.toLowerCase().contains(kw.toLowerCase()))
                     .distinct()
                     .limit(SUGGEST_SIZE)
                     .toList();
@@ -129,7 +131,9 @@ public class SearchService {
                     .map(SearchHit::getContent)
                     .map(InternLogDoc::getContent)
                     .filter(text -> text != null && !text.isBlank())
-                    .map(text -> text.length() > 40 ? text.substring(0, 40) + "…" : text)
+                    // 先按原始正文判断是否包含关键词，再围绕关键词截取片段，避免关键词被截掉后片段不含词
+                    .filter(text -> text.toLowerCase().contains(kw.toLowerCase()))
+                    .map(text -> snippet(text, kw))
                     .distinct()
                     .limit(SUGGEST_SIZE)
                     .toList();

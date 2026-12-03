@@ -9,6 +9,7 @@
     clearable
     @select="handleSelect"
     @keyup.enter="emitSearch"
+    @clear="emitSearch"
   >
     <template #default="{ item }">
       <span class="search-suggest" v-html="highlight(item.value)" />
@@ -55,17 +56,29 @@ interface SuggestItem {
   value: string
 }
 
+/** 联想下拉最多展示条数，避免长列表遮挡页面 */
+const SUGGEST_LIMIT = 8
+/** 递增序号：快速输入时只采用最新一次请求的结果，防止旧响应覆盖新建议 */
+let requestSeq = 0
+
 async function fetchSuggestions(query: string, cb: (items: SuggestItem[]) => void) {
   const keyword = query.trim()
   if (!keyword) {
     cb([])
     return
   }
+  const seq = ++requestSeq
   try {
     const list = await props.fetcher(keyword)
-    cb(list.map((value) => ({ value })))
+    // 响应回来时已有更新的请求发出，本次结果直接丢弃
+    if (seq !== requestSeq) return
+    const kw = keyword.toLowerCase()
+    const unique = Array.from(new Set((list ?? []).map((v) => String(v).trim()).filter(Boolean)))
+      // 严格过滤：只保留建议词本身包含输入关键词的项，不允许不含关键词的联想上屏
+      .filter((v) => v.toLowerCase().includes(kw))
+    cb(unique.slice(0, SUGGEST_LIMIT).map((value) => ({ value })))
   } catch {
-    cb([])
+    if (seq === requestSeq) cb([])
   }
 }
 
@@ -90,14 +103,19 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => ESCAPE_MAP[char] ?? char)
 }
 
-/** 先转义再包 em，避免联想词里的 HTML 被当作标签执行 */
+/** 转义正则元字符，让关键词按字面量匹配 */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** 先转义再包 em，避免联想词里的 HTML 被当作标签执行；命中多处全部标红 */
 function highlight(text: string): string {
   const safe = escapeHtml(text)
-  const keyword = props.modelValue.trim()
+  const keyword = escapeHtml(props.modelValue.trim())
   if (!keyword) return safe
-  const index = safe.toLowerCase().indexOf(keyword.toLowerCase())
-  if (index < 0) return safe
-  return `${safe.slice(0, index)}<em>${safe.slice(index, index + keyword.length)}</em>${safe.slice(index + keyword.length)}`
+  const re = new RegExp(escapeRegExp(keyword), 'ig')
+  if (!re.test(safe)) return safe
+  return safe.replace(re, (matched) => `<em>${matched}</em>`)
 }
 </script>
 
