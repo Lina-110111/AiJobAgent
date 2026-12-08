@@ -256,6 +256,23 @@ const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
 
+/**
+ * 登录后落地页：按角色与权限选择。
+ * 学生没有看板权限，直接进岗位匹配，避免跳 /dashboard 被路由守卫弹回登录页。
+ */
+function afterLoginTarget(): string {
+  const redirect = route.query.redirect as string | undefined
+  if (redirect) return redirect
+  const role = userStore.info?.roleCode
+  if ((role === 'COUNSELOR' || role === 'COLLEGE_ADMIN') && userStore.hasPerm('dashboard:view')) {
+    return '/dashboard'
+  }
+  if (userStore.hasPerm('job:view')) {
+    return '/job'
+  }
+  return '/profile'
+}
+
 const activeTab = ref('password')
 const loading = ref(false)
 const registering = ref(false)
@@ -398,7 +415,7 @@ async function onPasswordSubmit() {
       clickCaptcha: [...clickOrder.value]
     })
     ElMessage.success('登录成功')
-    router.push((route.query.redirect as string) || '/dashboard')
+    router.push(afterLoginTarget())
   } catch {
     await refreshCaptchas()
   } finally {
@@ -459,7 +476,7 @@ async function onSmsSubmit() {
     userStore.token = res.token
     await userStore.loadProfile()
     ElMessage.success('登录成功')
-    router.push((route.query.redirect as string) || '/dashboard')
+    router.push(afterLoginTarget())
   } catch {
     await refreshCaptchas()
   } finally {
@@ -520,7 +537,7 @@ async function onEmailSubmit() {
     userStore.token = res.token
     await userStore.loadProfile()
     ElMessage.success('登录成功')
-    router.push((route.query.redirect as string) || '/dashboard')
+    router.push(afterLoginTarget())
   } catch {
     // 两种验证码一次性消费，登录失败后统一刷新
     await refreshCaptchas()
